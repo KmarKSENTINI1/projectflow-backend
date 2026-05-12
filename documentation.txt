@@ -1,0 +1,258 @@
+========================================
+DOCUMENTATION BACKEND (SPRING BOOT)
+========================================
+
+---
+
+# 🧱 1. APERÇU GLOBAL
+
+Le backend de ProjectFlow est une API RESTful robuste construite avec Spring Boot, servant de système central pour la gestion des employés, des projets et de leurs affectations respectives. Son objectif principal est de fournir des points d'accès (endpoints) sécurisés pour une application frontend (par exemple, Angular) afin de gérer les données.
+
+Fonctionnalités principales :
+- Gestion des employés : Créer, mettre à jour et gérer les employés de l'entreprise et leurs rôles (ADMIN, EMPLOYEE).
+- Gestion des projets : Gérer le cycle de vie des projets, de la création à l'achèvement.
+- Gestion des affectations : Assigner des employés à des projets avec des dates de début et de fin spécifiques.
+- Gestion des flux de travail (Workflow) : Les employés peuvent accepter/refuser les affectations et demander l'achèvement d'un projet.
+- Notifications : Notifications intégrées pour informer les employés et les administrateurs des mises à jour d'affectation.
+
+Type de système :
+- API REST avec Architecture en Couches (Layered Architecture).
+- Authentification sans état (stateless) utilisant JWT (JSON Web Tokens).
+
+---
+
+# 🏗️ 2. ARCHITECTURE
+
+Le backend suit une architecture classique MVC (Modèle-Vue-Contrôleur) en couches, adaptée aux API REST.
+
+- Couche Contrôleur (Controller) : Le point d'entrée pour les requêtes HTTP. Elle gère le routage, la validation des données d'entrée (via `@Valid`), et délègue la logique métier à la couche service. Elle retourne des réponses HTTP standardisées (DTOs et codes de statut HTTP).
+- Couche Service (Service) : Contient la logique métier centrale de l'application. Elle agit comme intermédiaire entre le contrôleur et le dépôt (repository), orchestrant des opérations complexes, gérant les limites transactionnelles (`@Transactional`), et appliquant les règles de gestion (ex. empêcher les chevauchements d'affectations).
+- Couche Dépôt (Repository) : Interfaces étendant `JpaRepository`. Responsable de la communication directe avec la base de données, exécutant des opérations CRUD et des requêtes personnalisées.
+- Couche Entité (Entity) : Objets Java mappés directement aux tables de la base de données via les annotations JPA/Hibernate.
+- Couche DTO : Les objets de transfert de données (Data Transfer Objects) sont utilisés pour encapsuler les données envoyées et reçues par l'API.
+
+Flux :
+Requête → Contrôleur → Service → Dépôt → Base de données → Réponse
+
+Pourquoi cette architecture est-elle utilisée :
+- Séparation des préoccupations (Separation of Concerns) : Chaque couche a une responsabilité distincte, rendant le code plus lisible, testable et maintenable.
+- Sécurité : Les DTO empêchent l'exposition accidentelle de données sensibles et la sur-publication (over-posting).
+- Évolutivité (Scalability) : La couche service peut être mise à l'échelle ou étendue sans affecter l'interface de l'API ou la structure de la base de données.
+
+---
+
+# 📦 3. DÉPENDANCES ET BIBLIOTHÈQUES
+
+- Spring Boot Starter Web
+  - Rôle : Framework pour API REST.
+  - Où c'est utilisé : Contrôleurs, routage.
+  - Pourquoi choisi : Essentiel pour construire des API RESTful avec Spring Boot.
+
+- Spring Boot Starter Data JPA
+  - Rôle : ORM (Mapping Objet-Relationnel).
+  - Où c'est utilisé : Classes Entités et interfaces Repository.
+  - Pourquoi choisi : Simplifie les interactions avec la base de données, éliminant le code SQL répétitif.
+
+- Spring Boot Starter Security
+  - Rôle : Authentification et Autorisation.
+  - Où c'est utilisé : Configuration de la sécurité et protection des endpoints.
+  - Pourquoi choisi : Framework de sécurité standard de l'industrie pour Java.
+
+- io.jsonwebtoken (JJWT)
+  - Rôle : Génération et validation de JWT.
+  - Où c'est utilisé : Filtres de sécurité et fournisseurs de tokens.
+  - Pourquoi choisi : Bibliothèque robuste pour gérer les jetons d'authentification sans état.
+
+- MySQL Connector J
+  - Rôle : Pilote (Driver) de base de données.
+  - Où c'est utilisé : Connexion à la base de données en arrière-plan.
+  - Pourquoi choisi : Connecte JPA à la base de données relationnelle MySQL.
+
+- Lombok
+  - Rôle : Réduction du code répétitif (boilerplate).
+  - Où c'est utilisé : Entités, DTOs, Services.
+  - Pourquoi choisi : Génère automatiquement les Getters, Setters, Builders, gardant le code propre.
+
+- Springdoc OpenAPI
+  - Rôle : Documentation de l'API.
+  - Où c'est utilisé : Configuration globale.
+  - Pourquoi choisi : Fournit une interface utilisateur interactive (Swagger) pour explorer et tester les endpoints de l'API.
+
+---
+
+# 📁 4. STRUCTURE DU PROJET (TRÈS IMPORTANT)
+
+L'application est structurée par fonctionnalités et couches techniques sous `com.projectflow.manager` :
+
+## controller
+- Rôle : Expose les points de terminaison HTTP.
+- Endpoints gérés : Authentification, Employés, Projets, Catégories, Affectations et Tableaux de bord.
+
+## service
+- Rôle : Définit les interfaces de logique métier et leurs implémentations (package `impl`).
+- Responsabilités : Orchestration des workflows, transactions et validation des règles métier.
+
+## repository
+- Rôle : Interfaces d'accès à la base de données.
+- Utilisation de JPA : Étend `JpaRepository` pour le CRUD prêt à l'emploi et les requêtes dérivées.
+
+## entity
+- Rôle : Représentations du schéma de la base de données.
+- Mapping base de données : Annotées avec `@Entity`, `@Table`, et les annotations de relation.
+
+## dto
+- Rôle : Structures des données de requête/réponse.
+- Pourquoi utilisé : Pour découpler les contrats d'API des schémas de base de données internes et assurer la validation des entrées.
+
+## config
+- Rôle : Configurations à l'échelle de l'application.
+- Configuration : Paramètres de sécurité (CORS, permissions), configurations OpenAPI et initialisation de la base de données.
+
+## exception
+- Rôle : Gestion centralisée des erreurs.
+- Classes : Exceptions personnalisées et un gestionnaire `@RestControllerAdvice`.
+
+---
+
+# 🧩 5. ANALYSE DES ENTITÉS (CRITIQUE)
+
+- Employee (Employé) :
+  - Attributs : id, name, email (unique), password, role (Enum).
+  - Relations : ManyToOne → Category.
+  - Signification métier : Un utilisateur du système qui peut gérer ou être assigné à des projets.
+
+- Project (Projet) :
+  - Attributs : id, name, description, status (Enum).
+  - Signification métier : Une tâche distincte ou un ensemble de travaux nécessitant des ressources.
+
+- Affectation :
+  - Attributs : id, startDate, endDate, status (Enum).
+  - Relations : ManyToOne → Employee, ManyToOne → Project.
+  - Signification métier : Relie un employé à un projet pour une période spécifique.
+
+- Category (Catégorie) :
+  - Attributs : id, name (unique).
+  - Signification métier : Département ou groupe de classification pour les employés.
+
+- Notification :
+  - Attributs : id, recipientEmail, message, isRead, createdAt.
+  - Signification métier : Alertes système concernant les mises à jour des affectations et des projets.
+
+---
+
+# 🔗 6. RELATIONS ET LOGIQUE DE BASE DE DONNÉES
+
+- Relations entre entités :
+  - Un employé appartient à 1 catégorie.
+  - Un employé a N affectations.
+  - Un projet a N affectations.
+- Clés étrangères :
+  - La table `affectations` contient `employee_id` et `project_id`.
+  - La table `employees` contient `category_id`.
+- Règles d'intégrité des données :
+  - `email` (employé) et `name` (catégorie) sont uniques globalement.
+  - Une contrainte d'unicité sur `Affectation` (`employee_id`, `project_id`, `start_date`) empêche les affectations identiques se chevauchant.
+- Comportement en cascade :
+  - Les relations sont configurées avec `FetchType.LAZY` pour optimiser les performances des requêtes et éviter les jointures inutiles sur de grandes tables.
+
+---
+
+# 🔄 7. LOGIQUE MÉTIER
+
+Flux de travail principaux :
+
+- Assigner un projet à un employé :
+  L'Admin définit les dates → Le système valide les dates et vérifie les doublons → Sauvegarde l'affectation en statut PENDING (en attente) → Le statut du projet passe à ASSIGNED_PENDING → Une notification est envoyée à l'employé.
+
+- L'employé accepte/refuse l'affectation :
+  L'employé clique sur accepter/refuser → Le statut de l'affectation passe à ACCEPTED/REJECTED → Si accepté, le statut du projet passe à IN_PROGRESS (en cours) → Une notification est envoyée aux administrateurs.
+
+- Achèvement du projet :
+  L'employé demande l'achèvement → Le statut du projet passe à COMPLETION_REQUESTED → L'Admin vérifie et approuve/rejette → Le statut finalise en COMPLETED (terminé) ou revient à IN_PROGRESS.
+
+---
+
+# 🔐 8. SÉCURITÉ ET AUTHENTIFICATION
+
+- Authentification JWT : L'API est entièrement sans état. Les sessions ne sont pas stockées sur le serveur.
+- Processus de connexion (Login) : L'utilisateur fournit ses identifiants → Validés par `AuthenticationManager` → Un JWT contenant l'email de l'utilisateur est retourné.
+- Accès basé sur les rôles : 
+  - `ADMIN` : Accès CRUD complet sur les projets, les employés et les affectations.
+  - `EMPLOYEE` : Peut voir les projets assignés, accepter/refuser des affectations et demander l'achèvement des projets.
+- Filtres de sécurité : `JwtAuthenticationFilter` intercepte les requêtes, extrait le JWT, valide la signature et injecte l'utilisateur dans le `SecurityContext` de Spring.
+
+---
+
+# 🌐 9. POINTS DE TERMINAISON DE L'API (ENDPOINTS)
+
+Contrôleur d'authentification (Auth) :
+- POST `/auth/login` : Authentifier l'utilisateur. Entrée : email, mot de passe. Sortie : JWT.
+
+Contrôleur des employés (Employee) :
+- POST `/employees` : Créer un employé.
+- GET `/employees` : Lister les employés.
+- GET `/employees/{id}` : Obtenir les détails d'un employé.
+- PUT `/employees/{id}` : Mettre à jour un employé.
+- DELETE `/employees/{id}` : Supprimer un employé.
+
+Contrôleur des projets (Project) :
+- POST `/projects` : Créer un projet.
+- GET `/projects` : Lister tous les projets.
+- GET `/projects/my-projects` : Lister les projets assignés à l'appelant.
+- POST `/projects/{id}/request-completion` : Demander la finalisation.
+- POST `/projects/{id}/approve` : Approuver la finalisation.
+
+Contrôleur des affectations (Affectation) :
+- POST `/affectations` : Créer une affectation.
+- POST `/affectations/{id}/accept` : Accepter l'affectation.
+- POST `/affectations/{id}/reject` : Refuser l'affectation.
+
+---
+
+# 🔄 10. FLUX DE DONNÉES (IMPORTANT)
+
+Frontend → Contrôleur → Service → Dépôt → BD → Réponse → Frontend
+
+1. Le Frontend envoie une requête HTTP POST (JSON) avec un jeton JWT.
+2. `JwtAuthenticationFilter` valide l'utilisateur.
+3. Le contrôleur intercepte, valide le JSON par rapport au DTO de requête.
+4. Le service applique les règles métier et délègue le stockage des données.
+5. Le dépôt (Repository) exécute les requêtes SQL via JPA sur la base de données MySQL.
+6. Le service mappe l'Entité sauvegardée vers un DTO de réponse.
+7. Le contrôleur retourne une réponse HTTP 20X contenant la charge utile JSON.
+8. Le Frontend traite la réponse.
+
+---
+
+# ⚠️ 11. GESTION DES ERREURS
+
+- Gestion des exceptions : Utilise `@RestControllerAdvice` pour une interception globale.
+- Gestionnaire d'exceptions global : Convertit les exceptions standard (comme `ResourceNotFoundException`) en une charge utile `ApiError` unifiée (horodatage, statut, message, chemin).
+- Erreurs de validation : Capture `MethodArgumentNotValidException` pour retourner des échecs de validation détaillés et spécifiques aux champs directement au frontend.
+
+---
+
+# 🧠 12. DÉCISIONS DE CONCEPTION
+
+- DTO utilisé au lieu des entités : Empêche l'exposition de données sensibles de la base de données (comme les mots de passe) et évite les boucles de récursivité infinie causées par les relations JPA bidirectionnelles lors de la sérialisation JSON.
+- Architecture en couches : Sélectionnée pour découpler fortement la logique de transport HTTP des règles métier, améliorant drastiquement la maintenabilité et les tests.
+- JPA vs JDBC : Spring Data JPA a été choisi pour accélérer le développement en abstrayant le SQL répétitif et en fournissant des méthodes de requêtes dérivées sûres en termes de types.
+- Approche de sécurité : JWT sans état choisi plutôt que les cookies de session pour une meilleure évolutivité sur plusieurs instances backend et une intégration plus fluide avec les frontends SPA découplés.
+
+---
+
+# ⚠️ 13. PROBLÈMES ET FAIBLESSES
+
+- Validation manquante : Le système ne gère pas explicitement et correctement le statut du projet si un employé refuse une affectation alors que d'autres y sont encore assignés.
+- Problèmes de performance : Goulot d'étranglement potentiel sur de grands ensembles de données si des index de base de données sont manquants sur les clés étrangères `employee_id` et `project_id`.
+- Risques de sécurité : Le secret JWT par défaut dans `application.properties` est une vulnérabilité s'il est poussé en production sans variables d'environnement. Les jetons ne peuvent pas être révoqués avant leur expiration en raison de l'absence de liste noire (blacklist).
+- Mauvaises pratiques : Le mapping manuel entité-vers-DTO dans `EntityMapper` est répétitif et sujet à l'erreur humaine lors de la mise à jour des champs.
+
+---
+
+# 🚀 14. AMÉLIORATIONS
+
+- Optimisation des performances : Ajouter des index de base de données explicites sur les clés étrangères et implémenter une mise en cache (ex. Redis) pour les données statiques comme les catégories.
+- Améliorations de l'architecture : Intégrer un outil de mapping automatisé comme `MapStruct` pour remplacer les mappers manuels.
+- Améliorations de la sécurité : Implémenter une liste noire de jetons (Token Blacklist) pour prendre en charge les déconnexions sécurisées et la révocation des jetons. Réduire le temps d'expiration des JWT et introduire des jetons de rafraîchissement (Refresh Tokens).
+- Évolutivité : Découpler le système de notification dans un microservice séparé ou une file d'attente de messages asynchrone (ex. RabbitMQ, Kafka) pour éviter de bloquer les threads principaux des requêtes HTTP.
